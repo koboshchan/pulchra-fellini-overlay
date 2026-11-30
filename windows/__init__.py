@@ -58,7 +58,8 @@ def setup_tray(self):
             item('No mask Sitting', lambda: self.root.after(0, lambda: self.change_costume("pulchra_nomask_sitting.png")), checked=lambda item: self.current_image_filename == "pulchra_nomask_sitting.png"),
             item('Petting tail', lambda: self.root.after(0, lambda: self.change_costume("pulchra_overlay_tail.png")), checked=lambda item: self.current_image_filename == "pulchra_overlay_tail.png"),
             item('Thinking', lambda: self.root.after(0, lambda: self.change_costume("pulchra_overlay_thinking.png")), checked=lambda item: self.current_image_filename == "pulchra_overlay_thinking.png"),
-            item('Burnt', lambda: self.root.after(0, lambda: self.change_costume("pulchra_overlay_burnt.png")), checked=lambda item: self.current_image_filename == "pulchra_overlay_burnt.png")
+            item('Burnt', lambda: self.root.after(0, lambda: self.change_costume("pulchra_overlay_burnt.png")), checked=lambda item: self.current_image_filename == "pulchra_overlay_burnt.png"),
+            item('School Uniform', lambda: self.root.after(0, lambda: self.change_costume("pulchra_overlay_uniform.png")), checked=lambda item: self.current_image_filename == "pulchra_overlay_uniform.png")
         )),
         item('Select Dialogue Mood', pystray.Menu(
             item('Casual Mode', lambda: self.toggle_tray_mood("casual"), checked=lambda item: self.mood_states["casual"].get()),
@@ -153,7 +154,15 @@ def setup_tray(self):
     threading.Thread(target=self.tray_icon.run, daemon=True).start()
 
 def keep_visible(root):
-    """Re-assert topmost without stealing focus (6.0.1 fullscreen fix)."""
-    hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
-    # HWND_TOPMOST, NOMOVE|NOSIZE|NOACTIVATE|SHOWWINDOW
-    ctypes.windll.user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040)
+    """Keep the overlay topmost but below active menus, tray flyouts and the taskbar (6.1.0)."""
+    user32 = ctypes.windll.user32
+    hwnd = user32.GetParent(root.winfo_id()) or root.winfo_id()
+    insert_after = -1  # HWND_TOPMOST
+    for cls_name in ("#32768", "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow",
+                     "Windows.UI.Core.CoreWindow", "Shell_TrayWnd"):
+        target = user32.FindWindowW(cls_name, None)
+        if target and user32.IsWindowVisible(target):
+            insert_after = target
+            break
+    # NOMOVE|NOSIZE|NOACTIVATE|SHOWWINDOW
+    user32.SetWindowPos(hwnd, insert_after, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040)

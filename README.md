@@ -6,11 +6,12 @@ Made by **gugoxiii ultimatedanx**. Their site: https://sites.google.com/view/pul
 
 I'm hosting this with their permission so it builds for more than Windows. The code and art are still theirs, I'm not putting a new license on any of it.
 
-## Version 6.0.1
+## Version 6.1.0
 
-Tracks upstream 6.0.1, which fixes Pulchra disappearing during fullscreen
-transitions (a lightweight visibility watchdog keeps her visible and on top
-without stealing focus). Includes the 6.0.0a Blazewood relay chat styling.
+Tracks upstream 6.1.0, which adds the School Uniform costume (menu, tray, costume
+swapper and walk/AFK handling included) and keeps Pulchra on top of games and
+windows while staying beneath menus, tray flyouts and the taskbar on Windows.
+Includes the 6.0.0a Blazewood relay chat styling and the 6.0.1 fullscreen fix.
 No upstream binaries are run or included.
 This fork implements it inside the app instead of bundling upstream's separate
 closed `pulchra_chat.exe`.

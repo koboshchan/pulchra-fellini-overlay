@@ -42,6 +42,22 @@ class SharedCoreTests(unittest.TestCase):
             self.assertIn("keep_visible", {n.name for n in tree.body if isinstance(n, ast.FunctionDef)})
         self.assertIn("SetWindowPos", (ROOT / "windows" / "__init__.py").read_text())
 
+    def test_school_uniform_costume_wired_everywhere(self):
+        source = (ROOT / "core" / "companion.py").read_text()
+        name = "pulchra_overlay_uniform.png"
+        self.assertTrue((ROOT / "assets" / name).stat().st_size > 0)
+        self.assertGreaterEqual(source.count(name), 8)
+        self.assertIn('label="School Uniform"', source)
+        self.assertIn("School Uniform", (ROOT / "windows" / "__init__.py").read_text())
+
+    def test_windows_watchdog_stays_below_shell(self):
+        source = (ROOT / "windows" / "__init__.py").read_text()
+        for cls in ("Shell_TrayWnd", "#32768", "NotifyIconOverflowWindow"):
+            self.assertIn(cls, source)
+        core = (ROOT / "core" / "companion.py").read_text()
+        self.assertIn("self.root.after(1000, self.start_visibility_watchdog)", core)
+        self.assertNotIn('self.root.wm_attributes("-topmost", True)\n                platform_support.keep_visible', core)
+
     def test_asset_lookup_ignores_current_working_directory(self):
         from core.companion import get_asset_path
         self.assertEqual(Path(get_asset_path("pulchra_overlay_standing.png")),

@@ -161,6 +161,10 @@ class PulchraDesktopCompanion:
                 (0.36, 0.02, 0.70, 0.26),  # Head (Large ears top center)
                 (0.08, 0.54, 0.46, 0.76)   # Tail (Smoking tail low left)
             ),
+            "pulchra_overlay_uniform.png": (
+                (0.41, 0.02, 0.62, 0.23),  # Head (Top center with ears)
+                (0.05, 0.50, 0.36, 0.84)   # Tail (Sweeping lower left)
+            ),
             "pulchra_overlay_action_1.png": (
                 (0.40, 0.06, 0.60, 0.22),  # Head (Centered top)
                 (0.52, 0.55, 0.72, 0.74)   # Tail (Low right background)
@@ -815,6 +819,12 @@ class PulchraDesktopCompanion:
                 "Great. Absolutely perfect. My fur is ruined and you're laughing.",
                 "Do NOT laugh. Say one word about the smoke, Proxy, and I'm hiding your cursor inputs for a week.",
                 "Clear the workspace and back up your data right now. This place is melting."
+            ],
+            "pulchra_overlay_uniform.png": [
+                "Don't stare. A disguise is just another tool for the job.",
+                "If anyone from the Outer Ring sees me in a uniform like this, I'm blaming you.",
+                "The tie is a bit tight, and the skirt restricts movement, so make this quick, Proxy.",
+                "Consider this a special-rate look. Stay focused on the screen."
             ]
         }
         
@@ -860,7 +870,8 @@ class PulchraDesktopCompanion:
         base_height = self.target_height
         if self.current_image_filename in [
             "pulchra_overlay_sitting.png", "pulchra_nomask_sitting.png",
-            "pulchra_overlay_casual.png", "pulchra_overlay_burnt.png"
+            "pulchra_overlay_casual.png", "pulchra_overlay_burnt.png",
+            "pulchra_overlay_uniform.png"
         ]:
             base_height = int(self.target_height * 0.9)
 
@@ -941,6 +952,7 @@ class PulchraDesktopCompanion:
         costume_menu.add_command(label="Petting tail", command=lambda: self.change_costume("pulchra_overlay_tail.png"))
         costume_menu.add_command(label="Thinking", command=lambda: self.change_costume("pulchra_overlay_thinking.png"))
         costume_menu.add_command(label="Burnt", command=lambda: self.change_costume("pulchra_overlay_burnt.png"))
+        costume_menu.add_command(label="School Uniform", command=lambda: self.change_costume("pulchra_overlay_uniform.png"))
         self.menu.add_cascade(label="Select Costume", menu=costume_menu)
         self.menu.add_separator()
 
@@ -1058,6 +1070,7 @@ class PulchraDesktopCompanion:
             self.menu.post(event.x_root, event.y_root)
             self.menu.focus_set()
             self.menu.bind("<FocusOut>", lambda e: self.menu.unpost())
+            self.root.after(10, lambda: platform_support.keep_visible(self.root))
 
     def check_menu_focus(self):
         focused = self.root.focus_get()
@@ -1806,7 +1819,7 @@ class PulchraDesktopCompanion:
             self._pre_walk_costume = "pulchra_overlay_standing.png"
 
         # CRITICAL HOOK: Make absolutely sure the new costumes are permanently cached as the pre-walk costume baseline
-        if self.current_image_filename in ["pulchra_overlay_casual.png", "pulchra_overlay_burnt.png"]:
+        if self.current_image_filename in ["pulchra_overlay_casual.png", "pulchra_overlay_burnt.png", "pulchra_overlay_uniform.png"]:
             self._pre_walk_costume = self.current_image_filename
 
         # Calculate screen and window metrics
@@ -1982,12 +1995,11 @@ class PulchraDesktopCompanion:
         self._active_glide_id = self.root.after(20, lambda: self._step_glide(tx, ty, steps_remaining - 1, total_steps, remaining_queue))
 
     def start_visibility_watchdog(self):
-        """Upstream 6.0.1: keep the overlay visible and topmost over fullscreen transitions."""
+        """Upstream 6.0.1/6.1.0: keep the overlay visible over fullscreen transitions, below shell UI."""
         try:
             if self.root.winfo_exists():
                 if self.root.state() != "normal":
                     self.root.deiconify()
-                self.root.wm_attributes("-topmost", True)
                 platform_support.keep_visible(self.root)
                 for name in ("_dash_win", "_shortcut_pop"):
                     win = getattr(self, name, None)
@@ -1997,7 +2009,7 @@ class PulchraDesktopCompanion:
             pass
         finally:
             try:
-                self._zorder_watchdog_id = self.root.after(2500, self.start_visibility_watchdog)
+                self._zorder_watchdog_id = self.root.after(1000, self.start_visibility_watchdog)
             except Exception:
                 pass
 
@@ -2620,6 +2632,7 @@ class PulchraDesktopCompanion:
             "pulchra_overlay_sitting.png",
             "pulchra_overlay_casual.png",
             "pulchra_overlay_burnt.png",
+            "pulchra_overlay_uniform.png",
             "pulchra_overlay_action_1.png",
             "pulchra_overlay_action_2.png",
             "pulchra_nomask_action.png", 
@@ -2764,7 +2777,8 @@ class PulchraDesktopCompanion:
         if not self.is_afk:
             if "walking" not in self.current_image_filename and self.current_image_filename not in [
                 "pulchra_overlay_sitting.png", "pulchra_nomask_sitting.png", 
-                "pulchra_overlay_casual.png", "pulchra_overlay_burnt.png"
+                "pulchra_overlay_casual.png", "pulchra_overlay_burnt.png",
+                "pulchra_overlay_uniform.png"
             ]:
                 self._pre_afk_costume = self.current_image_filename
             else:
@@ -2780,7 +2794,9 @@ class PulchraDesktopCompanion:
                     self._costume_swapper_id = None
 
         # --- CRITICAL FIX: DO NOT OVERWRITE CUSTOM MAIN COSTUMES OVER IDLE CHECKS ---
-        if self.current_image_filename in ["pulchra_overlay_casual.png", "pulchra_overlay_burnt.png"]:
+        if self.current_image_filename in [
+            "pulchra_overlay_casual.png", "pulchra_overlay_burnt.png", "pulchra_overlay_uniform.png"
+        ]:
             return  # Completely exit the function so your costume stays locked on screen
 
         # --- LEVEL EVALUATION ENGINE ---
